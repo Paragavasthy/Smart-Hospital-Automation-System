@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedFlow AI — Hospital Automation System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Leaflet.js CSS & JS for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Razorpay Checkout SDK & Public Config -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medgreen: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        medblue: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .tab-active {
+            background-color: #ecfdf5;
+            color: #059669;
+            border-bottom: 2px solid #10b981;
+        }
+        #locator-map { z-index: 10; }
+        .chat-bubble-in { animation: popIn 0.2s ease-out; }
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">f
+
+    <!-- ==================== TOP NAVIGATION MENU ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medgreen-500 to-medblue-500 flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="activity" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-lg leading-tight text-slate-900">MedFlow <span class="text-medgreen-600">AI</span></div>
+                        <div class="text-[11px] font-medium text-slate-500 leading-none">Hospital Automation System</div>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:flex items-center gap-1" id="desktop-nav">
+                    <button onclick="switchView('home')" data-nav="home" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+                    </button>
+                    <button onclick="switchView('appointments')" data-nav="appointments" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="calendar-check" class="w-4 h-4"></i> Patient App & Booking
+                    </button>
+                    <button onclick="switchView('emergency')" data-nav="emergency" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="ambulance" class="w-4 h-4 text-rose-500"></i> Emergency & Ambulance
+                    </button>
+                    <button onclick="switchView('maps')" data-nav="maps" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i> Maps & Locator
+                    </button>
+                    <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="workflow" class="w-4 h-4 text-medblue-600"></i> n8n & Reception
+                    </button>
+                    <button onclick="switchView('feedback')" data-nav="feedback" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i data-lucide="message-square-heart" class="w-4 h-4"></i> Follow-up & Feedback
+                    </button>
+                </nav>
+
+                <!-- Right Action Badge + Mobile Toggle -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex items-center gap-1.5 bg-medgreen-50 text-medgreen-700 border border-medgreen-200 px-3 py-1 rounded-full text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-medgreen-500 animate-pulse"></span> n8n Live
+                    </div>
+                    <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
+            <button onclick="switchView('home'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview</button>
+            <button onclick="switchView('appointments'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="calendar-check" class="w-4 h-4"></i> Patient App & Booking</button>
+            <button onclick="switchView('emergency'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="ambulance" class="w-4 h-4 text-rose-500"></i> Emergency & Ambulance</button>
+            <button onclick="switchView('maps'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Maps & Locator</button>
+            <button onclick="switchView('dashboard'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="workflow" class="w-4 h-4 text-medblue-600"></i> n8n & Reception</button>
+            <button onclick="switchView('feedback'); toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2"><i data-lucide="message-square-heart" class="w-4 h-4"></i> Follow-up & Feedback</button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: HOME / NAVIGATION MENU OVERVIEW -->
+        <section id="view-home" class="view-section space-y-8">
+            <!-- Hero Banner -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm relative overflow-hidden">
+                <div class="absolute -right-20 -top-20 w-72 h-72 bg-medgreen-100/60 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-20 -bottom-20 w-72 h-72 bg-medblue-100/60 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-medblue-50 text-medblue-700 text-xs font-semibold border border-medblue-200 mb-4">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Automated End-to-End Hospital Workflow
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                        Smart Healthcare & <span class="text-transparent bg-clip-text bg-gradient-to-r from-medgreen-600 to-medblue-600">Hospital Automation</span>
+                    </h1>
+                    <p class="mt-3 text-slate-600 text-base sm:text-lg leading-relaxed">
+                        Book real-time slots across Government & Private hospitals, pay online with instant cancellation & refunds, allot emergency beds, dispatch ambulances with medical kits, locate pharmacies, and automate reminders via WhatsApp & n8n.
+                    </p>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <button onclick="switchView('appointments')" class="px-5 py-2.5 rounded-xl bg-medgreen-600 hover:bg-medgreen-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i> Book Appointment
+                        </button>
+                        <button onclick="switchView('emergency')" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="siren" class="w-4 h-4"></i> Emergency Bed / Ambulance
+                        </button>
+                        <button onclick="switchView('maps')" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm transition flex items-center gap-2">
+                            <i data-lucide="navigation" class="w-4 h-4 text-medblue-600"></i> Open Map Locator
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Main Flowchart Pillars -->
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="compass" class="w-5 h-5 text-medgreen-600"></i> Core System Flows
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Pillar 1 -->
+                    <div onclick="switchView('appointments')" class="group cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-medgreen-400 p-6 shadow-sm hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-2xl bg-medgreen-50 text-medgreen-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="smartphone" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 mb-2">WhatsApp Bot & Patient App</h3>
+                        <ul class="text-sm text-slate-600 space-y-1.5 mb-4">
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medgreen-500"></i> Govt & Private Hospitals</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medgreen-500"></i> Real-Time Slots & Token #</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medgreen-500"></i> Payment Gateway & Refunds</li>
+                        </ul>
+                        <span class="text-sm font-semibold text-medgreen-600 flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Booking Flow <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+
+                    <!-- Pillar 2 -->
+                    <div onclick="switchView('emergency')" class="group cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-rose-400 p-6 shadow-sm hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="ambulance" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 mb-2">Emergency & Ambulance</h3>
+                        <ul class="text-sm text-slate-600 space-y-1.5 mb-4">
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-rose-500"></i> Live ICU / Oxygen Bed Allotment</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-rose-500"></i> Nearby Ambulance Dispatch</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-rose-500"></i> Medical Kit Verification Badge</li>
+                        </ul>
+                        <span class="text-sm font-semibold text-rose-600 flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Emergency Hub <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+
+                    <!-- Pillar 3 -->
+                    <div onclick="switchView('maps')" class="group cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-medblue-400 p-6 shadow-sm hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-2xl bg-medblue-50 text-medblue-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="map" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 mb-2">Google Maps & Locator</h3>
+                        <ul class="text-sm text-slate-600 space-y-1.5 mb-4">
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medblue-500"></i> Nearby Hospitals & Dispensaries</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medblue-500"></i> 24x7 Pharmacy Store Locator</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-medblue-500"></i> One-Click Google Directions</li>
+                        </ul>
+                        <span class="text-sm font-semibold text-medblue-600 flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Explore Map <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Access Bar to Backend Dashboard & Feedback -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div onclick="switchView('dashboard')" class="cursor-pointer bg-slate-900 text-white rounded-2xl p-6 flex items-center justify-between hover:bg-slate-800 transition shadow-sm">
+                    <div>
+                        <div class="flex items-center gap-2 text-medgreen-400 text-xs font-semibold uppercase tracking-wider mb-1">
+                            <span class="w-2 h-2 rounded-full bg-medgreen-400"></span> Live Backend Engine
+                        </div>
+                        <h3 class="text-lg font-bold">n8n Automation & Reception Dashboard</h3>
+                        <p class="text-slate-400 text-sm mt-1">Monitor bookings, refunds, emergency alerts & real-time webhooks.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                        <i data-lucide="workflow" class="w-6 h-6 text-medblue-400"></i>
+                    </div>
+                </div>
+                <div onclick="switchView('feedback')" class="cursor-pointer bg-white border border-slate-200 rounded-2xl p-6 flex items-center justify-between hover:border-medgreen-400 transition shadow-sm">
+                    <div>
+                        <div class="text-medblue-600 text-xs font-semibold uppercase tracking-wider mb-1">Post-Visit Automation</div>
+                        <h3 class="text-lg font-bold text-slate-900">Follow-up & Patient Feedback</h3>
+                        <p class="text-slate-500 text-sm mt-1">Submit star ratings and preview 7-day automated follow-up reminders.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-medgreen-50 text-medgreen-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="message-square-heart" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: WHATSAPP BOT / PATIENT APP (APPOINTMENTS) -->
+        <section id="view-appointments" class="view-section hidden space-y-6">
+            <!-- Header & Sub-tabs -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Patient App & Appointment Booking</h2>
+                    <p class="text-sm text-slate-500">Real-time slots across Government & Private hospitals with instant payment & refunds.</p>
+                </div>
+                <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+                    <button onclick="switchApptSubTab('book')" id="subtab-book" class="px-4 py-2 rounded-lg text-sm font-semibold bg-medgreen-600 text-white transition">Book Slot</button>
+                    <button onclick="switchApptSubTab('mybookings')" id="subtab-mybookings" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        My Bookings <span id="bookings-badge" class="bg-medblue-100 text-medblue-700 text-xs px-1.5 py-0.5 rounded-full">1</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-Tab: Book Appointment -->
+            <div id="appt-book-panel" class="space-y-6">
+                <!-- Filter Pills -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-medium text-slate-600 mr-1">Hospital Type:</span>
+                    <button onclick="filterHospitals('All')" data-hfilter="All" class="hfilter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-900 text-white transition">All</button>
+                    <button onclick="filterHospitals('Government')" data-hfilter="Government" class="hfilter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Government Hospitals</button>
+                    <button onclick="filterHospitals('Private')" data-hfilter="Private" class="hfilter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Private Hospitals</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Hospital Cards List -->
+                    <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" id="hospital-list">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+
+                    <!-- Booking Selection Panel -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit sticky top-24">
+                        <h3 class="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
+                            <i data-lucide="calendar-clock" class="w-5 h-5 text-medgreen-600"></i> Select Slot & Pay
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Selected Hospital</label>
+                                <div id="selected-hospital-display" class="text-sm font-bold text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                                    Select a hospital card
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Doctor & Department</label>
+                                <select id="doctor-select" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-medgreen-500 focus:border-medgreen-500 outline-none bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Appointment Date</label>
+                                <input type="date" id="appt-date" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-medgreen-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">Available Real-Time Slots</label>
+                                <div id="slots-container" class="grid grid-cols-3 gap-2">
+                                    <!-- Rendered dynamically -->
+                                </div>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-slate-500">Consultation Fee</div>
+                                    <div id="booking-fee-display" class="text-xl font-extrabold text-slate-900">₹0</div>
+                                </div>
+                                <button onclick="openPaymentModal()" class="px-5 py-2.5 rounded-xl bg-medgreen-600 hover:bg-medgreen-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i> Proceed to Pay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-Tab: My Bookings (Cancel / Refund & Token #) -->
+            <div id="appt-mybookings-panel" class="hidden space-y-4">
+                <div id="my-bookings-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: EMERGENCY & AMBULANCE -->
+        <section id="view-emergency" class="view-section hidden space-y-8">
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="siren" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-rose-900">Emergency Bed Allotment & Ambulance Hub</h2>
+                        <p class="text-sm text-rose-700">Live ICU, Oxygen & General bed availability with Medical-Kit verified nearby ambulances.</p>
+                    </div>
+                </div>
+                <span class="px-3 py-1.5 rounded-full bg-white text-rose-700 border border-rose-200 text-xs font-bold self-start sm:self-center">
+                    24x7 Helpline: 108 / 102
+                </span>
+            </div>
+
+            <!-- Emergency Bed Allotment -->
+            <div>
+                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="bed-double" class="w-5 h-5 text-rose-600"></i> Live Emergency Bed Availability
+                </h3>
+                <div id="emergency-beds-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Nearby Ambulance with Medical Kit -->
+            <div>
+                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="ambulance" class="w-5 h-5 text-medblue-600"></i> Nearby Ambulances (Medical Kit Verified)
+                </h3>
+                <div id="ambulance-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: GOOGLE MAPS & LOCATOR -->
+        <section id="view-maps" class="view-section hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Google Maps & Facility Locator</h2>
+                    <p class="text-sm text-slate-500">Find nearby Hospitals, Government Dispensaries & 24x7 Pharmacy Stores with instant directions.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterMapPlaces('All')" data-mfilter="All" class="mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-slate-900 text-white transition">All</button>
+                    <button onclick="filterMapPlaces('Hospital')" data-mfilter="Hospital" class="mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Hospitals</button>
+                    <button onclick="filterMapPlaces('Dispensary')" data-mfilter="Dispensary" class="mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Dispensary</button>
+                    <button onclick="filterMapPlaces('Pharmacy')" data-mfilter="Pharmacy" class="mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Pharmacy Stores</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Interactive List -->
+                <div class="space-y-3 max-h-[520px] overflow-y-auto pr-1" id="map-places-list">
+                    <!-- Rendered dynamically -->
+                </div>
+                <!-- Interactive Leaflet Map -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-2 shadow-sm overflow-hidden">
+                    <div id="locator-map" class="w-full h-[500px] rounded-xl"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: n8n AUTOMATION & RECEPTION DASHBOARD -->
+        <section id="view-dashboard" class="view-section hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">n8n Automation & Reception Dashboard</h2>
+                <p class="text-sm text-slate-500">Unified live control center for staff appointments, refunds, emergency alerts, and webhook logs.</p>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+                        Active Bookings <i data-lucide="calendar-check" class="w-4 h-4 text-medgreen-500"></i>
+                    </div>
+                    <div id="kpi-bookings" class="text-3xl font-extrabold text-slate-900">0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+                        Emergency Alerts <i data-lucide="siren" class="w-4 h-4 text-rose-500"></i>
+                    </div>
+                    <div id="kpi-emergencies" class="text-3xl font-extrabold text-rose-600">0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+                        Net Revenue <i data-lucide="indian-rupee" class="w-4 h-4 text-medblue-500"></i>
+                    </div>
+                    <div id="kpi-revenue" class="text-3xl font-extrabold text-slate-900">₹0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+                        Total Refunds <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-500"></i>
+                    </div>
+                    <div id="kpi-refunds" class="text-3xl font-extrabold text-amber-600">₹0</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Appointments Table -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900">Live Reception Appointments Table</h3>
+                        <span class="text-xs font-semibold text-medgreen-700 bg-medgreen-50 px-2.5 py-1 rounded-full">Auto-synced</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Token #</th>
+                                    <th class="px-4 py-3">Hospital & Doctor</th>
+                                    <th class="px-4 py-3">Slot</th>
+                                    <th class="px-4 py-3">Fee</th>
+                                    <th class="px-4 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-bookings-table" class="divide-y divide-slate-100">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- n8n Workflow Log -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-sm flex flex-col max-h-[420px]">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-3">
+                        <div class="flex items-center gap-2 text-white font-bold text-sm">
+                            <span class="w-2.5 h-2.5 rounded-full bg-medgreen-400 animate-pulse"></span> n8n Webhook Log
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-400">LIVE</span>
+                    </div>
+                    <div id="n8n-logs-container" class="flex-1 overflow-y-auto space-y-2.5 font-mono text-xs pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 6: FOLLOW-UP & FEEDBACK -->
+        <section id="view-feedback" class="view-section hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Automated Follow-up & Patient Feedback</h2>
+                <p class="text-sm text-slate-500">Collect visit feedback and manage automated Day-7 WhatsApp follow-up reminders.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Feedback Form -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <h3 class="font-bold text-lg text-slate-900 mb-4">Submit Visit Feedback</h3>
+                    <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Hospital / Clinic Visited</label>
+                            <select id="fb-hospital" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-medgreen-500">
+                                <option>SMS Hospital (Government)</option>
+                                <option>District Government Hospital</option>
+                                <option>Fortis Escorts Hospital</option>
+                                <option>Narayana Multispeciality</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Rate Your Experience</label>
+                            <div class="flex items-center gap-2" id="star-rating-container">
+                                <!-- Stars rendered dynamically -->
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Comments / Suggestions</label>
+                            <textarea id="fb-comment" rows="3" required placeholder="How was the doctor consultation and waiting time?" class="w-full text-sm border border-slate-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-medgreen-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-medgreen-600 hover:bg-medgreen-700 text-white font-semibold text-sm transition shadow-sm">
+                            Submit Feedback
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 7-Day Automated Follow-up Preview & Recent Feedback -->
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-br from-medgreen-50 to-medblue-50 rounded-2xl border border-medgreen-200 p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="calendar-heart" class="w-5 h-5 text-medgreen-600"></i> 7-Day Follow-up Automation
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="followup-toggle" checked onchange="toggleFollowupAutomation(this.checked)" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-medgreen-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                            </label>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4">When enabled, n8n automatically sends a WhatsApp check-in message 7 days after consultation checkout.</p>
+                        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm text-sm">
+                            <div class="text-xs font-semibold text-medgreen-600 mb-1">WhatsApp Preview (Day 7)</div>
+                            <p class="text-slate-700">"Namaste! 👋 It's been 7 days since your visit. How are you feeling now? Reply <b>1</b> to book your next follow-up slot or rate your visit ⭐⭐⭐⭐⭐."</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <h3 class="font-bold text-slate-900 mb-3 text-sm uppercase tracking-wider text-slate-500">Recent Patient Reviews</h3>
+                        <div id="feedback-list" class="space-y-3 max-h-56 overflow-y-auto">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Payment Gateway Modal (Razorpay Style Simulation) -->
+    <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-popIn">
+            <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-medblue-400 font-semibold uppercase tracking-wider">Secure Payment Gateway</div>
+                    <div id="pay-modal-hospital" class="font-bold text-lg">Hospital Name</div>
+                </div>
+                <button onclick="closePaymentModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="text-sm text-slate-600" id="pay-modal-summary">Doctor • Slot</div>
+                    <div class="font-extrabold text-xl text-slate-900" id="pay-modal-amount">₹500</div>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Select Payment Method</div>
+                    <label class="flex items-center gap-3 p-3 border border-medgreen-500 bg-medgreen-50/50 rounded-xl cursor-pointer">
+                        <input type="radio" name="paymethod" value="UPI" checked class="accent-medgreen-600">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-medgreen-600"></i>
+                        <span class="text-sm font-semibold text-slate-800">UPI (GPay, PhonePe, Paytm)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border border-slate-200 hover:bg-slate-50 rounded-xl cursor-pointer">
+                        <input type="radio" name="paymethod" value="Card" class="accent-medgreen-600">
+                        <i data-lucide="credit-card" class="w-5 h-5 text-medblue-600"></i>
+                        <span class="text-sm font-semibold text-slate-800">Debit / Credit Card</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border border-slate-200 hover:bg-slate-50 rounded-xl cursor-pointer">
+                        <input type="radio" name="paymethod" value="Net Banking" class="accent-medgreen-600">
+                        <i data-lucide="landmark" class="w-5 h-5 text-slate-600"></i>
+                        <span class="text-sm font-semibold text-slate-800">Net Banking</span>
+                    </label>
+                </div>
+                <div id="rzp-mode-banner" class="text-xs px-3 py-2 rounded-lg border bg-amber-50 border-amber-200 text-amber-800">
+                    Set your Razorpay <code>keyId</code> in <code>assets/js/config.js</code> to launch live Checkout. Using demo mode until configured.
+                </div>
+                <button id="confirm-pay-btn" onclick="completePayment()" class="w-full py-3 rounded-xl bg-medgreen-600 hover:bg-medgreen-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i> Pay Securely & Generate Token
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Bed Request Modal -->
+    <div id="bed-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-rose-600 text-white p-5 flex items-center justify-between">
+                <div class="font-bold text-lg flex items-center gap-2"><i data-lucide="bed-double" class="w-5 h-5"></i> Request Emergency Bed</div>
+                <button onclick="closeBedModal()" class="text-rose-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitEmergencyBed(event)" class="p-6 space-y-4">
+                <div>
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Hospital</div>
+                    <div id="bed-modal-hospital" class="font-bold text-slate-900 text-base">Hospital Name</div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Bed Type Required</label>
+                    <select id="bed-modal-type" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-rose-500">
+                        <option value="ICU">ICU Bed</option>
+                        <option value="Oxygen">Oxygen Supported Bed</option>
+                        <option value="General">General Emergency Bed</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Patient Name</label>
+                    <input type="text" id="bed-patient-name" required placeholder="Enter patient name" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Emergency Contact Phone</label>
+                    <input type="tel" id="bed-patient-phone" required placeholder="+91 98765 XXXXX" class="w-full text-sm border border-slate-300 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition">
+                    Allot Emergency Bed Now
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Box -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== FLOATING WHATSAPP BOT SIMULATOR ==================== -->
+    <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+        <!-- Chat Window -->
+        <div id="whatsapp-widget" class="hidden w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col h-[440px]">
+            <!-- Header -->
+            <div class="bg-[#075E54] text-white p-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-medgreen-500 flex items-center justify-center font-bold text-sm">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm leading-tight">MedFlow WhatsApp Bot</div>
+                        <div class="text-[11px] text-emerald-200 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> Online • n8n powered
+                        </div>
+                    </div>
+                </div>
+                <button onclick="toggleWhatsApp()" class="text-emerald-100 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- Messages Area -->
+            <div id="wa-messages" class="flex-1 bg-[#EFEAE2] p-3 overflow-y-auto space-y-2.5 text-sm">
+                <div class="chat-bubble-in bg-white p-2.5 rounded-xl rounded-tl-none shadow-sm max-w-[85%] text-slate-800">
+                    Namaste! 👋 Main <b>MedFlow AI Bot</b> hoon. Type <b>"Hi"</b> ya neeche quick replies par click karein.
+                </div>
+            </div>
+            <!-- Quick Replies -->
+            <div class="bg-slate-50 px-2.5 py-2 border-t border-slate-200 flex gap-1.5 overflow-x-auto">
+                <button onclick="sendWaQuick('Check Slots')" class="shrink-0 text-xs font-medium bg-white border border-medgreen-500 text-medgreen-700 px-2.5 py-1 rounded-full hover:bg-medgreen-50">Check Slots</button>
+                <button onclick="sendWaQuick('My Token')" class="shrink-0 text-xs font-medium bg-white border border-medgreen-500 text-medgreen-700 px-2.5 py-1 rounded-full hover:bg-medgreen-50">My Token #</button>
+                <button onclick="sendWaQuick('Emergency')" class="shrink-0 text-xs font-medium bg-white border border-rose-500 text-rose-600 px-2.5 py-1 rounded-full hover:bg-rose-50">Emergency Beds</button>
+            </div>
+            <!-- Input -->
+            <form onsubmit="handleWaSubmit(event)" class="bg-white p-2.5 border-t border-slate-200 flex gap-2">
+                <input type="text" id="wa-input" placeholder="Type a message (e.g., Hi)..." class="flex-1 text-sm bg-slate-100 rounded-full px-3.5 py-2 outline-none focus:ring-2 focus:ring-medgreen-500">
+                <button type="submit" class="w-9 h-9 rounded-full bg-[#25D366] hover:bg-emerald-600 text-white flex items-center justify-center shrink-0 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Floating Button -->
+        <button onclick="toggleWhatsApp()" class="w-14 h-14 rounded-full bg-[#25D366] hover:bg-emerald-600 text-white shadow-xl flex items-center justify-center transition hover:scale-105">
+            <i data-lucide="message-circle" class="w-7 h-7"></i>
+        </button>
+    </div>
+
+    <!-- ==================== JAVASCRIPT STATE & LOGIC ==================== -->
+    <script>
+        // --- Initial Application State ---
+        const state = {
+            currentView: 'home',
+            hospitalFilter: 'All',
+            mapFilter: 'All',
+            selectedHospitalId: 1,
+            selectedSlot: '10:00 AM',
+            tokenCounter: 105,
+            selectedRating: 5,
+            activeBedHospitalId: null,
+            followupEnabled: true,
+
+            hospitals: [
+                {
+                    id: 1, name: 'SMS Hospital', type: 'Government', area: 'JLN Marg, Jaipur', fee: 50,
+                    rating: 4.5, beds: { ICU: 4, Oxygen: 12, General: 28 },
+                    doctors: ['Dr. Rajesh Sharma (General Medicine)', 'Dr. Anita Verma (Cardiology)', 'Dr. V.K. Gupta (Orthopedics)'],
+                    slots: [
+                        { time: '09:30 AM', booked: false },
+                        { time: '10:00 AM', booked: false },
+                        { time: '10:30 AM', booked: true },
+                        { time: '11:30 AM', booked: false },
+                        { time: '02:00 PM', booked: false },
+                        { time: '04:00 PM', booked: false }
+                    ]
+                },
+                {
+                    id: 2, name: 'Fortis Escorts Hospital', type: 'Private', area: 'Malviya Nagar, Jaipur', fee: 650,
+                    rating: 4.8, beds: { ICU: 7, Oxygen: 15, General: 20 },
+                    doctors: ['Dr. Sanjay Mehta (Cardiology)', 'Dr. Priya Nair (Pediatrics)', 'Dr. R.K. Joshi (Neurology)'],
+                    slots: [
+                        { time: '09:30 AM', booked: false },
+                        { time: '10:00 AM', booked: false },
+                        { time: '11:00 AM', booked: false },
+                        { time: '12:00 PM', booked: false },
+                        { time: '03:00 PM', booked: true },
+                        { time: '05:00 PM', booked: false }
+                    ]
+                },
+                {
+                    id: 3, name: 'District Government Hospital', type: 'Government', area: 'Shastri Nagar, Jaipur', fee: 30,
+                    rating: 4.2, beds: { ICU: 2, Oxygen: 9, General: 18 },
+                    doctors: ['Dr. Manoj Tiwari (General Physician)', 'Dr. Sunita Rao (Gynecology)'],
+                    slots: [
+                        { time: '09:00 AM', booked: false },
+                        { time: '10:00 AM', booked: false },
+                        { time: '11:30 AM', booked: false },
+                        { time: '01:00 PM', booked: false },
+                        { time: '03:30 PM', booked: false },
+                        { time: '04:30 PM', booked: false }
+                    ]
+                },
+                {
+                    id: 4, name: 'Narayana Multispeciality', type: 'Private', area: 'Pratap Nagar, Jaipur', fee: 550,
+                    rating: 4.7, beds: { ICU: 6, Oxygen: 11, General: 22 },
+                    doctors: ['Dr. Amit Kulkarni (Oncology)', 'Dr. Neha Kapoor (Dermatology)'],
+                    slots: [
+                        { time: '09:30 AM', booked: false },
+                        { time: '10:30 AM', booked: false },
+                        { time: '12:00 PM', booked: false },
+                        { time: '02:30 PM', booked: false },
+                        { time: '04:00 PM', booked: false },
+                        { time: '05:30 PM', booked: false }
+                    ]
+                }
+            ],
+
+            ambulances: [
+                { id: 'AMB-101', name: 'SMS Trauma Ambulance #4', distance: '1.2 km', eta: '5 mins', status: 'Available', kit: ['Oxygen Cylinder', 'First-Aid Kit', 'Defibrillator', 'Stretcher'] },
+                { id: 'AMB-102', name: 'Fortis Cardiac ICU Van', distance: '2.8 km', eta: '9 mins', status: 'Available', kit: ['Oxygen Cylinder', 'Ventilator', 'Defibrillator', 'First-Aid Kit'] },
+                { id: 'AMB-103', name: '108 Govt Emergency Unit', distance: '1.9 km', eta: '7 mins', status: 'Available', kit: ['Oxygen Cylinder', 'First-Aid Kit', 'Stretcher'] },
+                { id: 'AMB-104', name: 'Narayana Rapid Rescue', distance: '3.5 km', eta: '12 mins', status: 'Available', kit: ['Oxygen Cylinder', 'First-Aid Kit', 'Defibrillator', 'Stretcher'] }
+            ],
+
+            mapPlaces: [
+                { id: 1, name: 'SMS Hospital', type: 'Hospital', dist: '1.4 km', status: 'Open 24x7', lat: 26.9065, lng: 75.8180, address: 'JLN Marg, Jaipur' },
+                { id: 2, name: 'Fortis Escorts Hospital', type: 'Hospital', dist: '4.1 km', status: 'Open 24x7', lat: 26.8456, lng: 75.8025, address: 'Malviya Nagar, Jaipur' },
+                { id: 3, name: 'Jan Aushadhi Dispensary', type: 'Dispensary', dist: '0.9 km', status: 'Open till 9 PM', lat: 26.9124, lng: 75.7873, address: 'Civil Lines, Jaipur' },
+                { id: 4, name: 'Govt. Satellite Dispensary', type: 'Dispensary', dist: '2.2 km', status: 'Open till 6 PM', lat: 26.8980, lng: 75.8300, address: 'Adarsh Nagar, Jaipur' },
+                { id: 5, name: 'Apollo Pharmacy 24x7', type: 'Pharmacy', dist: '0.6 km', status: 'Open 24x7', lat: 26.9020, lng: 75.8010, address: 'C-Scheme, Jaipur' },
+                { id: 6, name: 'MedPlus Health Store', type: 'Pharmacy', dist: '1.8 km', status: 'Open till 11 PM', lat: 26.8850, lng: 75.7920, address: 'Bapu Nagar, Jaipur' }
+            ],
+
+            bookings: [
+                {
+                    token: '#A-104', hospitalId: 1, hospitalName: 'SMS Hospital', hospitalType: 'Government',
+                    doctor: 'Dr. Rajesh Sharma (General Medicine)', date: '2026-12-26', slot: '10:30 AM',
+                    fee: 50, method: 'UPI', status: 'Confirmed'
+                }
+            ],
+
+            emergenciesCount: 0,
+            totalRefunds: 0,
+
+            n8nLogs: [
+                { time: '21:50:12', method: 'POST', path: '/webhook/book-slot', msg: 'Token #A-104 generated & WhatsApp sent' },
+                { time: '21:50:13', method: 'CRON', path: '/scheduler/reminders', msg: 'Queued 1-day & 2-hr reminders for #A-104' }
+            ],
+
+            feedbacks: [
+                { hospital: 'Fortis Escorts Hospital', rating: 5, comment: 'Smooth WhatsApp booking and instant token # received!', time: '2 hours ago' },
+                { hospital: 'SMS Hospital (Government)', rating: 4, comment: 'Live slot availability saved a lot of waiting time.', time: 'Yesterday' }
+            ]
+        };
+
+        let leafletMap = null;
+        let mapMarkers = [];
+
+        // --- Utility: Toast Notification ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-medgreen-600' : type === 'error' ? 'bg-rose-600' : 'bg-medblue-600';
+            toast.className = `pointer-events-auto ${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300`;
+            toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- Utility: Add n8n Webhook Log ---
+        function addN8nLog(method, path, msg) {
+            const now = new Date();
+            const time = now.toTimeString().split(' ')[0];
+            state.n8nLogs.unshift({ time, method, path, msg });
+            renderDashboard();
+        }
+
+        // --- Navigation ---
+        function switchView(viewName) {
+            state.currentView = viewName;
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            // Update desktop nav active state
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === viewName) {
+                    btn.classList.add('bg-medgreen-50', 'text-medgreen-700', 'font-semibold');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('bg-medgreen-50', 'text-medgreen-700', 'font-semibold');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+
+            if (viewName === 'maps') {
+                setTimeout(() => { initOrRefreshMap(); }, 100);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // --- VIEW 2: APPOINTMENTS ---
+        function switchApptSubTab(tab) {
+            const bookPanel = document.getElementById('appt-book-panel');
+            const myPanel = document.getElementById('appt-mybookings-panel');
+            const btnBook = document.getElementById('subtab-book');
+            const btnMy = document.getElementById('subtab-mybookings');
+
+            if (tab === 'book') {
+                bookPanel.classList.remove('hidden');
+                myPanel.classList.add('hidden');
+                btnBook.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-medgreen-600 text-white transition';
+                btnMy.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5';
+            } else {
+                bookPanel.classList.add('hidden');
+                myPanel.classList.remove('hidden');
+                btnMy.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-medgreen-600 text-white transition flex items-center gap-1.5';
+                btnBook.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+                renderMyBookings();
+            }
+        }
+
+        function filterHospitals(type) {
+            state.hospitalFilter = type;
+            document.querySelectorAll('.hfilter-btn').forEach(btn => {
+                if (btn.dataset.hfilter === type) {
+                    btn.className = 'hfilter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-900 text-white transition';
+                } else {
+                    btn.className = 'hfilter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition';
+                }
+            });
+            renderHospitalList();
+        }
+
+        function renderHospitalList() {
+            const container = document.getElementById('hospital-list');
+            const filtered = state.hospitalFilter === 'All'
+                ? state.hospitals
+                : state.hospitals.filter(h => h.type === state.hospitalFilter);
+
+            container.innerHTML = filtered.map(h => {
+                const isSelected = h.id === state.selectedHospitalId;
+                const badgeClass = h.type === 'Government'
+                    ? 'bg-medblue-50 text-medblue-700 border-medblue-200'
+                    : 'bg-purple-50 text-purple-700 border-purple-200';
+                return `
+                <div onclick="selectHospital(${h.id})" class="cursor-pointer bg-white rounded-2xl border-2 ${isSelected ? 'border-medgreen-500 ring-2 ring-medgreen-100' : 'border-slate-200 hover:border-slate-300'} p-5 shadow-sm transition">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${badgeClass}">${h.type}</span>
+                        <span class="text-xs font-semibold text-amber-600 flex items-center gap-1">★ ${h.rating}</span>
+                    </div>
+                    <h4 class="font-bold text-slate-900 text-base">${h.name}</h4>
+                    <p class="text-xs text-slate-500 flex items-center gap-1 mt-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${h.area}</p>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div class="text-xs text-slate-500">Fee: <span class="font-bold text-slate-900 text-sm">₹${h.fee}</span></div>
+                        <span class="text-xs font-semibold ${isSelected ? 'text-medgreen-600' : 'text-slate-400'}">${isSelected ? 'Selected ✓' : 'Select'}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function selectHospital(id) {
+            state.selectedHospitalId = id;
+            const hosp = state.hospitals.find(h => h.id === id);
+            document.getElementById('selected-hospital-display').innerText = `${hosp.name} (${hosp.type})`;
+            document.getElementById('booking-fee-display').innerText = `₹${hosp.fee}`;
+
+            const docSelect = document.getElementById('doctor-select');
+            docSelect.innerHTML = hosp.doctors.map(d => `<option value="${d}">${d}</option>`).join('');
+
+            // Pick first available slot
+            const firstOpen = hosp.slots.find(s => !s.booked);
+            state.selectedSlot = firstOpen ? firstOpen.time : null;
+
+            renderHospitalList();
+            renderSlots();
+        }
+
+        function renderSlots() {
+            const hosp = state.hospitals.find(h => h.id === state.selectedHospitalId);
+            const container = document.getElementById('slots-container');
+            container.innerHTML = hosp.slots.map(s => {
+                if (s.booked) {
+                    return `<button disabled class="py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-400 border border-slate-200 line-through cursor-not-allowed">${s.time}</button>`;
+                }
+                const isActive = state.selectedSlot === s.time;
+                return `<button onclick="selectSlot('${s.time}')" class="py-2 rounded-lg text-xs font-semibold border transition ${isActive ? 'bg-medgreen-600 text-white border-medgreen-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:border-medgreen-500'}">${s.time}</button>`;
+            }).join('');
+        }
+
+        function selectSlot(time) {
+            state.selectedSlot = time;
+            renderSlots();
+        }
+
+        function isRazorpayConfigured() {
+            const keyId = window.MEDFLOW_CONFIG && window.MEDFLOW_CONFIG.razorpay && window.MEDFLOW_CONFIG.razorpay.keyId;
+            return Boolean(keyId && keyId !== 'rzp_test_YOUR_KEY_ID_HERE' && /^rzp_(test|live)_/.test(keyId));
+        }
+
+        function openPaymentModal() {
+            if (!state.selectedSlot) {
+                showToast('Please select an available time slot first.', 'error');
+                return;
+            }
+            const hosp = state.hospitals.find(h => h.id === state.selectedHospitalId);
+            const doc = document.getElementById('doctor-select').value;
+            document.getElementById('pay-modal-hospital').innerText = hosp.name;
+            document.getElementById('pay-modal-summary').innerText = `${doc.split('(')[0].trim()} • ${state.selectedSlot}`;
+            document.getElementById('pay-modal-amount').innerText = `₹${hosp.fee}`;
+
+            const banner = document.getElementById('rzp-mode-banner');
+            if (banner) {
+                if (isRazorpayConfigured()) {
+                    const isLive = window.MEDFLOW_CONFIG.razorpay.keyId.startsWith('rzp_live_');
+                    banner.className = 'text-xs px-3 py-2 rounded-lg border bg-medgreen-50 border-medgreen-200 text-medgreen-800';
+                    banner.innerHTML = `Razorpay <b>${isLive ? 'Live' : 'Test'} Mode</b> connected. Secure Checkout will open on pay.`;
+                } else {
+                    banner.className = 'text-xs px-3 py-2 rounded-lg border bg-amber-50 border-amber-200 text-amber-800';
+                    banner.innerHTML = 'Set your Razorpay <code>keyId</code> in <code>assets/js/config.js</code> to launch live Checkout. Using demo mode until configured.';
+                }
+            }
+
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        function finalizeBooking(hosp, doc, date, method, paymentId = null) {
+            const token = `#A-${state.tokenCounter++}`;
+
+            // Mark slot as booked
+            const slotObj = hosp.slots.find(s => s.time === state.selectedSlot);
+            if (slotObj) slotObj.booked = true;
+
+            state.bookings.unshift({
+                token, hospitalId: hosp.id, hospitalName: hosp.name, hospitalType: hosp.type,
+                doctor: doc, date, slot: state.selectedSlot, fee: hosp.fee, method,
+                paymentId: paymentId || 'DEMO_TXN', status: 'Confirmed'
+            });
+
+            closePaymentModal();
+            const refText = paymentId ? ` (Ref: ${paymentId})` : '';
+            showToast(`Payment successful! Token ${token}${refText} sent via WhatsApp.`, 'success');
+            addN8nLog('POST', '/webhook/book-slot', `Token ${token} confirmed (${method} ₹${hosp.fee}${refText}) -> WhatsApp sent`);
+            addN8nLog('CRON', '/scheduler/reminders', `Scheduled 1-day & 2-hr reminders for ${token}`);
+
+            // Reset selected slot
+            const firstOpen = hosp.slots.find(s => !s.booked);
+            state.selectedSlot = firstOpen ? firstOpen.time : null;
+
+            renderSlots();
+            renderMyBookings();
+            renderDashboard();
+            updateBookingsBadge();
+            switchApptSubTab('mybookings');
+        }
+
+        function completePayment() {
+            const hosp = state.hospitals.find(h => h.id === state.selectedHospitalId);
+            const doc = document.getElementById('doctor-select').value;
+            const date = document.getElementById('appt-date').value || '2026-12-26';
+            const method = document.querySelector('input[name="paymethod"]:checked').value;
+
+            if (isRazorpayConfigured() && typeof Razorpay !== 'undefined') {
+                const cfg = window.MEDFLOW_CONFIG.razorpay;
+                const options = {
+                    key: cfg.keyId,
+                    amount: hosp.fee * 100, // Razorpay expects amount in paise
+                    currency: cfg.currency || 'INR',
+                    name: cfg.name || 'MedFlow AI Hospital',
+                    description: `${hosp.name} • ${doc.split('(')[0].trim()} (${state.selectedSlot})`,
+                    theme: { color: cfg.themeColor || '#059669' },
+                    handler: function (response) {
+                        finalizeBooking(hosp, doc, date, `Razorpay (${method})`, response.razorpay_payment_id);
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            showToast('Payment cancelled by user.', 'error');
+                        }
+                    }
+                };
+                const rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response) {
+                    showToast(`Payment failed: ${response.error.description}`, 'error');
+                    addN8nLog('ALERT', '/webhook/payment-failed', `${hosp.name}: ${response.error.description}`);
+                });
+                rzp.open();
+                return;
+            }
+
+            // Fallback demo flow when placeholder key is still set
+            finalizeBooking(hosp, doc, date, method, null);
+        }
+
+        function cancelBooking(token) {
+            const booking = state.bookings.find(b => b.token === token);
+            if (!booking || booking.status === 'Cancelled') return;
+
+            booking.status = 'Cancelled';
+            state.totalRefunds += booking.fee;
+
+            // Free the slot back up
+            const hosp = state.hospitals.find(h => h.id === booking.hospitalId);
+            if (hosp) {
+                const slotObj = hosp.slots.find(s => s.time === booking.slot);
+                if (slotObj) slotObj.booked = false;
+            }
+
+            showToast(`Booking ${token} cancelled. ₹${booking.fee} refund initiated!`, 'info');
+            addN8nLog('POST', '/webhook/cancel-refund', `Booking ${token} cancelled -> ₹${booking.fee} refund initiated`);
+
+            renderMyBookings();
+            renderSlots();
+            renderDashboard();
+            updateBookingsBadge();
+        }
+
+        function updateBookingsBadge() {
+            const active = state.bookings.filter(b => b.status === 'Confirmed').length;
+            document.getElementById('bookings-badge').innerText = active;
+        }
+
+        function renderMyBookings() {
+            const container = document.getElementById('my-bookings-list');
+            if (state.bookings.length === 0) {
+                container.innerHTML = `<div class="col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">No bookings yet.</div>`;
+                return;
+            }
+            container.innerHTML = state.bookings.map(b => {
+                const isCancelled = b.status === 'Cancelled';
+                return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-mono font-extrabold text-lg ${isCancelled ? 'text-slate-400 line-through' : 'text-medgreen-700'}">${b.token}</span>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isCancelled ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-medgreen-50 text-medgreen-700 border border-medgreen-200'}">
+                                ${isCancelled ? 'Cancelled & Refunded' : 'Confirmed'}
+                            </span>
+                        </div>
+                        <h4 class="font-bold text-slate-900">${b.hospitalName} <span class="text-xs font-normal text-slate-500">(${b.hospitalType})</span></h4>
+                        <p class="text-sm text-slate-600">${b.doctor}</p>
+                        <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span>📅 ${b.date}</span>
+                            <span>⏰ ${b.slot}</span>
+                            <span>💳 ₹${b.fee} (${b.method})</span>
+                        </div>
+                        ${!isCancelled ? `
+                        <div class="mt-3 text-xs text-medblue-700 bg-medblue-50 px-3 py-2 rounded-lg flex items-center gap-2">
+                            <i data-lucide="bell-ring" class="w-4 h-4 shrink-0"></i>
+                            WhatsApp reminders scheduled: <b>1 day before</b> & <b>2 hrs before</b>
+                        </div>` : ''}
+                    </div>
+                    ${!isCancelled ? `
+                    <button onclick="cancelBooking('${b.token}')" class="w-full py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Cancel Booking & Refund ₹${b.fee}
+                    </button>` : ''}
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // --- VIEW 3: EMERGENCY & AMBULANCE ---
+        function renderEmergency() {
+            const bedsGrid = document.getElementById('emergency-beds-grid');
+            bedsGrid.innerHTML = state.hospitals.map(h => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <h4 class="font-bold text-slate-900">${h.name}</h4>
+                            <p class="text-xs text-slate-500">${h.type} • ${h.area}</p>
+                        </div>
+                        <span class="w-2.5 h-2.5 rounded-full bg-medgreen-500 animate-pulse mt-1"></span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center mb-4">
+                        <div class="bg-rose-50 rounded-xl p-2 border border-rose-100">
+                            <div class="text-lg font-extrabold text-rose-600">${h.beds.ICU}</div>
+                            <div class="text-[11px] font-semibold text-rose-800">ICU</div>
+                        </div>
+                        <div class="bg-medblue-50 rounded-xl p-2 border border-medblue-100">
+                            <div class="text-lg font-extrabold text-medblue-600">${h.beds.Oxygen}</div>
+                            <div class="text-[11px] font-semibold text-medblue-800">Oxygen</div>
+                        </div>
+                        <div class="bg-medgreen-50 rounded-xl p-2 border border-medgreen-100">
+                            <div class="text-lg font-extrabold text-medgreen-600">${h.beds.General}</div>
+                            <div class="text-[11px] font-semibold text-medgreen-800">General</div>
+                        </div>
+                    </div>
+                    <button onclick="openBedModal(${h.id})" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">
+                        Request Emergency Bed
+                    </button>
+                </div>
+            `).join('');
+
+            const ambGrid = document.getElementById('ambulance-list-grid');
+            ambGrid.innerHTML = state.ambulances.map(a => {
+                const isDispatched = a.status === 'Dispatched';
+                return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h4 class="font-bold text-slate-900">${a.name}</h4>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isDispatched ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-medgreen-50 text-medgreen-700 border border-medgreen-200'}">
+                                ${isDispatched ? 'En Route 🚑' : 'Available'}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3">Distance: <b>${a.distance}</b> • ETA: <b>${a.eta}</b></p>
+                        <div class="text-[11px] font-semibold text-slate-500 uppercase mb-1.5">Medical Kit Checklist</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${a.kit.map(item => `<span class="text-xs bg-medblue-50 text-medblue-700 border border-medblue-100 px-2 py-0.5 rounded-md font-medium">✓ ${item}</span>`).join('')}
+                        </div>
+                    </div>
+                    <button onclick="dispatchAmbulance('${a.id}')" ${isDispatched ? 'disabled' : ''} class="w-full py-2.5 rounded-xl font-semibold text-sm transition ${isDispatched ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-medblue-600 hover:bg-medblue-700 text-white shadow-sm'}">
+                        ${isDispatched ? `Dispatched • Arriving in ${a.eta}` : 'Dispatch Ambulance'}
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        function openBedModal(hospId) {
+            state.activeBedHospitalId = hospId;
+            const hosp = state.hospitals.find(h => h.id === hospId);
+            document.getElementById('bed-modal-hospital').innerText = hosp.name;
+            document.getElementById('bed-modal').classList.remove('hidden');
+        }
+
+        function closeBedModal() {
+            document.getElementById('bed-modal').classList.add('hidden');
+        }
+
+        function submitEmergencyBed(e) {
+            e.preventDefault();
+            const hosp = state.hospitals.find(h => h.id === state.activeBedHospitalId);
+            const bedType = document.getElementById('bed-modal-type').value;
+            const pName = document.getElementById('bed-patient-name').value;
+
+            if (hosp.beds[bedType] > 0) {
+                hosp.beds[bedType]--;
+                state.emergenciesCount++;
+                showToast(`Emergency ${bedType} bed allotted at ${hosp.name} for ${pName}!`, 'success');
+                addN8nLog('ALERT', '/webhook/emergency-bed', `${bedType} bed reserved at ${hosp.name} (${pName})`);
+            } else {
+                showToast(`No ${bedType} beds currently available at ${hosp.name}.`, 'error');
+            }
+            closeBedModal();
+            e.target.reset();
+            renderEmergency();
+            renderDashboard();
+        }
+
+        function dispatchAmbulance(ambId) {
+            const amb = state.ambulances.find(a => a.id === ambId);
+            if (!amb || amb.status === 'Dispatched') return;
+            amb.status = 'Dispatched';
+            state.emergenciesCount++;
+            showToast(`${amb.name} dispatched! ETA: ${amb.eta} (Medical kit verified).`, 'success');
+            addN8nLog('ALERT', '/webhook/dispatch-ambulance', `${amb.name} dispatched (ETA ${amb.eta})`);
+            renderEmergency();
+            renderDashboard();
+        }
+
+        // --- VIEW 4: GOOGLE MAPS & LOCATOR (LEAFLET) ---
+        function initOrRefreshMap() {
+            if (!leafletMap) {
+                leafletMap = L.map('locator-map').setView([26.8950, 75.8050], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(leafletMap);
+            } else {
+                leafletMap.invalidateSize();
+            }
+            renderMapPlaces();
+        }
+
+        function filterMapPlaces(type) {
+            state.mapFilter = type;
+            document.querySelectorAll('.mfilter-btn').forEach(btn => {
+                if (btn.dataset.mfilter === type) {
+                    btn.className = 'mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-slate-900 text-white transition';
+                } else {
+                    btn.className = 'mfilter-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition';
+                }
+            });
+            renderMapPlaces();
+        }
+
+        function renderMapPlaces() {
+            const listEl = document.getElementById('map-places-list');
+            const filtered = state.mapFilter === 'All'
+                ? state.mapPlaces
+                : state.mapPlaces.filter(p => p.type === state.mapFilter);
+
+            listEl.innerHTML = filtered.map(p => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-medblue-400 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${p.type === 'Hospital' ? 'bg-rose-50 text-rose-700' : p.type === 'Dispensary' ? 'bg-medblue-50 text-medblue-700' : 'bg-medgreen-50 text-medgreen-700'}">${p.type}</span>
+                        <span class="text-xs font-semibold text-medgreen-600">${p.status}</span>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mt-2">${p.name}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">${p.address} • <b>${p.dist}</b></p>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="focusMapPlace(${p.lat}, ${p.lng})" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Locate</button>
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-medblue-600 hover:bg-medblue-700 text-white text-xs font-semibold text-center transition">Get Directions</a>
+                    </div>
+                </div>
+            `).join('');
+
+            if (leafletMap) {
+                mapMarkers.forEach(m => leafletMap.removeLayer(m));
+                mapMarkers = [];
+                filtered.forEach(p => {
+                    const marker = L.marker([p.lat, p.lng]).addTo(leafletMap)
+                        .bindPopup(`<b>${p.name}</b><br>${p.type} • ${p.dist}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" style="color:#0284c7;font-weight:600;">Open Google Directions →</a>`);
+                    mapMarkers.push(marker);
+                });
+            }
+        }
+
+        function focusMapPlace(lat, lng) {
+            if (leafletMap) {
+                leafletMap.setView([lat, lng], 15, { animate: true });
+            }
+        }
+
+        // --- VIEW 5: n8n & RECEPTION DASHBOARD ---
+        function renderDashboard() {
+            const activeBookings = state.bookings.filter(b => b.status === 'Confirmed');
+            const netRevenue = activeBookings.reduce((sum, b) => sum + b.fee, 0);
+
+            document.getElementById('kpi-bookings').innerText = activeBookings.length;
+            document.getElementById('kpi-emergencies').innerText = state.emergenciesCount;
+            document.getElementById('kpi-revenue').innerText = `₹${netRevenue}`;
+            document.getElementById('kpi-refunds').innerText = `₹${state.totalRefunds}`;
+
+            const tbody = document.getElementById('dashboard-bookings-table');
+            tbody.innerHTML = state.bookings.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono font-bold text-slate-900">${b.token}</td>
+                    <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-900">${b.hospitalName}</div>
+                        <div class="text-xs text-slate-500">${b.doctor.split('(')[0]}</div>
+                    </td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${b.date}<br>${b.slot}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-800">₹${b.fee}</td>
+                    <td class="px-4 py-3">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${b.status === 'Confirmed' ? 'bg-medgreen-50 text-medgreen-700' : 'bg-amber-50 text-amber-700'}">${b.status}</span>
+                    </td>
+                </tr>
+            `).join('');
+
+            const logsEl = document.getElementById('n8n-logs-container');
+            logsEl.innerHTML = state.n8nLogs.map(l => `
+                <div class="bg-slate-800/80 border border-slate-700 p-2.5 rounded-lg">
+                    <div class="flex items-center justify-between text-[10px] mb-1">
+                        <span class="font-bold ${l.method === 'ALERT' ? 'text-rose-400' : l.method === 'CRON' ? 'text-medblue-400' : 'text-medgreen-400'}">${l.method} ${l.path}</span>
+                        <span class="text-slate-500">${l.time}</span>
+                    </div>
+                    <div class="text-slate-200">${l.msg}</div>
+                </div>
+            `).join('');
+        }
+
+        // --- VIEW 6: FOLLOW-UP & FEEDBACK ---
+        function renderStars() {
+            const container = document.getElementById('star-rating-container');
+            container.innerHTML = [1, 2, 3, 4, 5].map(num => `
+                <button type="button" onclick="setRating(${num})" class="text-2xl transition hover:scale-110 ${num <= state.selectedRating ? 'text-amber-400' : 'text-slate-300'}">★</button>
+            `).join('');
+        }
+
+        function setRating(num) {
+            state.selectedRating = num;
+            renderStars();
+        }
+
+        function submitFeedback(e) {
+            e.preventDefault();
+            const hospital = document.getElementById('fb-hospital').value;
+            const comment = document.getElementById('fb-comment').value;
+            state.feedbacks.unshift({ hospital, rating: state.selectedRating, comment, time: 'Just now' });
+            e.target.reset();
+            showToast('Thank you! Feedback saved & logged in n8n.', 'success');
+            addN8nLog('POST', '/webhook/feedback', `New ${state.selectedRating}★ review for ${hospital}`);
+            renderFeedbackList();
+        }
+
+        function toggleFollowupAutomation(checked) {
+            state.followupEnabled = checked;
+            showToast(`7-Day Follow-up Automation ${checked ? 'Enabled' : 'Paused'}.`, 'info');
+            addN8nLog('CONFIG', '/workflow/followup', `Day-7 WhatsApp automation set to ${checked}`);
+        }
+
+        function renderFeedbackList() {
+            const container = document.getElementById('feedback-list');
+            container.innerHTML = state.feedbacks.map(f => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-xs text-slate-900">${f.hospital}</span>
+                        <span class="text-amber-400 text-xs">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">${f.comment}</p>
+                    <div class="text-[10px] text-slate-400 mt-1">${f.time}</div>
+                </div>
+            `).join('');
+        }
+
+        // --- WHATSAPP BOT SIMULATOR ---
+        function toggleWhatsApp() {
+            document.getElementById('whatsapp-widget').classList.toggle('hidden');
+        }
+
+        function appendWaMessage(text, sender = 'bot') {
+            const area = document.getElementById('wa-messages');
+            const div = document.createElement('div');
+            if (sender === 'user') {
+                div.className = 'chat-bubble-in bg-[#D9FDD3] p-2.5 rounded-xl rounded-tr-none shadow-sm max-w-[85%] ml-auto text-slate-800';
+            } else {
+                div.className = 'chat-bubble-in bg-white p-2.5 rounded-xl rounded-tl-none shadow-sm max-w-[85%] text-slate-800';
+            }
+            div.innerHTML = text;
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendWaQuick(msg) {
+            appendWaMessage(msg, 'user');
+            setTimeout(() => respondWaBot(msg), 450);
+        }
+
+        function handleWaSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('wa-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            appendWaMessage(text, 'user');
+            setTimeout(() => respondWaBot(text), 450);
+        }
+
+        function respondWaBot(msg) {
+            const lower = msg.toLowerCase();
+            if (lower.includes('hi') || lower.includes('hello') || lower.includes('namaste')) {
+                appendWaMessage('Namaste! 👋 Main aapki kya madad kar sakta hoon?<br>Click <b>Check Slots</b>, <b>My Token #</b>, ya <b>Emergency Beds</b>.');
+            } else if (lower.includes('slot')) {
+                const openCount = state.hospitals[0].slots.filter(s => !s.booked).length;
+                appendWaMessage(`📅 <b>SMS Hospital</b> mein aaj <b>${openCount} slots</b> available hain. <button onclick="switchView('appointments'); toggleWhatsApp();" class="underline text-medgreen-700 font-bold">Book Now →</button>`);
+            } else if (lower.includes('token')) {
+                const latest = state.bookings.find(b => b.status === 'Confirmed');
+                if (latest) {
+                    appendWaMessage(`🎫 Aapka latest Token hai: <b>${latest.token}</b><br>${latest.hospitalName} • ${latest.slot} (${latest.date}).`);
+                } else {
+                    appendWaMessage('Abhi koi active booking nahi hai. Book Slot par click karein.');
+                }
+            } else if (lower.includes('emergency') || lower.includes('bed')) {
+                const icuTotal = state.hospitals.reduce((sum, h) => sum + h.beds.ICU, 0);
+                appendWaMessage(`🚨 Abhi city mein <b>${icuTotal} ICU Beds</b> available hain. <button onclick="switchView('emergency'); toggleWhatsApp();" class="underline text-rose-600 font-bold">Open Emergency Hub →</button>`);
+            } else {
+                appendWaMessage('Samajh gaya! Aap <b>"Check Slots"</b>, <b>"My Token"</b>, ya <b>"Emergency"</b> try kar sakte hain.');
+            }
+        }
+
+        // --- App Initialization ---
+        window.onload = function () {
+            document.getElementById('appt-date').value = '2026-12-26';
+            selectHospital(1);
+            renderEmergency();
+            renderDashboard();
+            renderStars();
+            renderFeedbackList();
+            updateBookingsBadge();
+            switchView('home');
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
